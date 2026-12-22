@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+exec /usr/bin/chromium \
+  --no-sandbox \
+  --disable-gpu \
+  --disable-dev-shm-usage \
+  --no-first-run \
+  --no-default-browser-check \
+  --password-store=basic \
+  --lang=zh-CN \
+  --window-size=1120,780 \
+  --window-position=80,40 \
+  "$@"

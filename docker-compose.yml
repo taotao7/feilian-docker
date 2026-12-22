@@ -1,0 +1,35 @@
+services:
+  feilian:
+    build: .
+    image: feilian-official:local
+    container_name: feilian-official
+    hostname: feilian-box
+    restart: unless-stopped
+    shm_size: 512m
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    ports:
+      - "127.0.0.1:6080:6080"   # Official Feilian GUI (noVNC)
+      - "127.0.0.1:1088:1080"   # SOCKS5 proxy (VPN-only via kill-switch)
+      - "127.0.0.1:8888:8888"   # HTTP proxy (VPN-only via kill-switch)
+    dns:
+      # Avoid Docker 127.0.0.11 -> host TUN Fake-IP DNS loop
+      - 223.5.5.5
+      - 8.8.8.8
+    environment:
+      COMPANY_ID: "${COMPANY_ID:-}"
+      VNC_GEOMETRY: "${VNC_GEOMETRY:-1280x860x24}"
+    volumes:
+      # Named Docker volumes ONLY — zero host filesystem mounts.
+      # Persist files/data (not files/) so Feilian binaries stay immutable in the image.
+      - feilian-home:/home/feilian
+      - feilian-data:/opt/apps/com.volcengine.feilian/files/data
+      - feilian-logs:/var/log/feilian
+
+volumes:
+  feilian-home:
+  feilian-data:
+  feilian-logs:

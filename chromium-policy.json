@@ -1,0 +1,36 @@
+{
+  "URLAllowlist": ["corplink://*", "feilian://*", "seal://*", "https://*", "http://*"],
+  "AutoLaunchProtocolsFromOrigins": [
+    {
+      "protocol": "corplink",
+      "allowed_origins": [
+        "https://*.feilian.cn",
+        "https://*.isealsuite.com",
+        "https://*.feishu.cn",
+        "https://*.larkoffice.com"
+      ]
+    },
+    {
+      "protocol": "feilian",
+      "allowed_origins": [
+        "https://*.feilian.cn",
+        "https://*.isealsuite.com",
+        "https://*.feishu.cn",
+        "https://*.larkoffice.com"
+      ]
+    },
+    {
+      "protocol": "seal",
+      "allowed_origins": [
+        "https://*.feilian.cn",
+        "https://*.isealsuite.com",
+        "https://*.feishu.cn",
+        "https://*.larkoffice.com"
+      ]
+    }
+  ],
+  "ExternalProtocolDialogShowAlwaysOpenCheckbox": true,
+  "DefaultBrowserSettingEnabled": false,
+  "MetricsReportingEnabled": false,
+  "PasswordManagerEnabled": false
+}

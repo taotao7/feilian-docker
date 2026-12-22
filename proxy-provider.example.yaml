@@ -1,0 +1,7 @@
+# Clash / mihomo / Bowel 本地节点示例
+proxies:
+  - name: "FeiLian-Docker"
+    type: socks5
+    server: 127.0.0.1
+    port: 1088
+    udp: false

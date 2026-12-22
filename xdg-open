@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+url="${1:-}"
+log_file="/home/feilian/.config/CorpLink/logs/xdg-open.log"
+mkdir -p "$(dirname "$log_file")" 2>/dev/null || true
+printf '[%s] xdg-open: %s\n' "$(date +%H:%M:%S)" "$url" >>"$log_file" 2>/dev/null || true
+
+case "$url" in
+  corplink://*|feilian://*|seal://*)
+    nohup env NODE_ENV=production \
+      /opt/apps/com.volcengine.feilian/files/corplink \
+      --no-sandbox --disable-gpu --disable-dev-shm-usage "$url" \
+      >>"$log_file" 2>&1 </dev/null &
+    exit 0
+    ;;
+  http://*|https://*)
+    nohup /usr/local/bin/chromium-feilian "$url" \
+      >>"$log_file" 2>&1 </dev/null &
+    exit 0
+    ;;
+  *)
+    exec /usr/bin/xdg-open "$@"
+    ;;
+esac

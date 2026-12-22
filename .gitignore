@@ -1,0 +1,3 @@
+dist/*.deb
+.env
+.DS_Store
