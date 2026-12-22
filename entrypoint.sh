@@ -17,12 +17,16 @@ EXTRA_GUI_ARGS=${EXTRA_GUI_ARGS:---disable-gpu --disable-dev-shm-usage}
 log() { printf '[feilian %s] %s\n' "$(date +%H:%M:%S)" "$*"; }
 die() { log "FATAL: $*"; exit 1; }
 
-STATE_DIR="$APP_DIR/data/state"
+# Store state backups on feilian-home volume (outside APP_DIR) so APP_DIR ops can never wipe them
+STATE_DIR="/home/feilian/.feilian-state"
+STATE_FILES=(.config.json corplink.conf device.conf rpc.conf vpn.conf localserver.conf localserver.key localserver.pem)
 save_state() {
   mkdir -p "$STATE_DIR"
-  for f in .config.json corplink.conf localserver.conf localserver.key localserver.pem; do
+  chmod 700 "$STATE_DIR"
+  for f in "${STATE_FILES[@]}"; do
     [ -f "$APP_DIR/$f" ] && cp -a "$APP_DIR/$f" "$STATE_DIR/$f" 2>/dev/null || true
   done
+  [ -d "$APP_DIR/cert" ] && cp -a "$APP_DIR/cert" "$STATE_DIR/" 2>/dev/null || true
 }
 
 CHILDREN=()
@@ -47,22 +51,34 @@ wait_for_path() {
 mkdir -p "$LOG_DIR" /run/dbus /run/NetworkManager /run/lock /run/user/"$FEILIAN_UID" \
   "$APP_DIR/data" "$APP_DIR/logs" /var/lib/dbus
 
+# Never let stale uninstall flag trigger self-uninstall
+rm -f "$APP_DIR/.uninstall.cfg" "$STATE_DIR/.uninstall.cfg"
+
 # Keep stable machine-id in persistent volume so Feilian device_id survives recreates
-MID_STORE="$APP_DIR/data/.machine-id"
+mkdir -p "$STATE_DIR"
+chmod 700 "$STATE_DIR"
+MID_STORE="$STATE_DIR/.machine-id"
 if [ ! -s "$MID_STORE" ]; then
-  dbus-uuidgen > "$MID_STORE"
+  if [ -s "$APP_DIR/data/.machine-id" ]; then
+    cp "$APP_DIR/data/.machine-id" "$MID_STORE"
+  else
+    dbus-uuidgen > "$MID_STORE"
+  fi
 fi
 cp "$MID_STORE" /etc/machine-id
 cp "$MID_STORE" /var/lib/dbus/machine-id
 
-# Restore persisted Feilian session/config files into immutable image app dir
-mkdir -p "$STATE_DIR"
-for f in .config.json corplink.conf localserver.conf localserver.key localserver.pem; do
+# Restore persisted Feilian session/device/config files into immutable image app dir
+for f in "${STATE_FILES[@]}"; do
   if [ -f "$STATE_DIR/$f" ] && [ ! -f "$APP_DIR/$f" ]; then
     cp -a "$STATE_DIR/$f" "$APP_DIR/$f"
     log "Restored $f from persistent state"
   fi
 done
+if [ -d "$STATE_DIR/cert" ]; then
+  mkdir -p "$APP_DIR/cert"
+  cp -a "$STATE_DIR/cert/." "$APP_DIR/cert/" 2>/dev/null || true
+fi
 
 # Pre-seed company_id if provided and not yet configured
 if [ -n "$COMPANY_ID" ] && [ ! -s "$APP_DIR/corplink.conf" ]; then
@@ -112,6 +128,8 @@ x-scheme-handler/seal=corplink.desktop
 EOF
 chown "$FEILIAN_UID:$FEILIAN_UID" /run/user/"$FEILIAN_UID"
 chmod 700 /run/user/"$FEILIAN_UID"
+# Clear stale Electron/Chromium singleton locks left by ungraceful host/OrbStack shutdowns
+rm -f /home/feilian/.config/CorpLink/Singleton* /home/feilian/.config/chromium/Singleton* 2>/dev/null || true
 chown -R "$FEILIAN_UID:$FEILIAN_UID" /home/feilian/.config
 
 runuser -u "$FEILIAN_USER" -- env DISPLAY="$DISPLAY" HOME=/home/feilian \

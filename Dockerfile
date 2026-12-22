@@ -79,6 +79,22 @@ RUN printf '%s\n' \
     '<!doctype html><meta http-equiv="refresh" content="0;url=vnc.html?autoconnect=1&resize=scale">' \
     > /usr/share/novnc/index.html
 
+# Register Feilian in dpkg so corplink-service's `dpkg -L com.volcengine.feilian` check passes
+# and neutralize post_uninstall.sh so corplink-service can never rm -rf /opt/apps/com.volcengine.feilian/files
+RUN --mount=type=bind,source=dist,target=/tmp/feilian-dist,ro \
+    set -eux; \
+    deb="$(ls /tmp/feilian-dist/FeiLian_Linux_*.deb | head -n1)"; \
+    pkg="$(dpkg-deb -f "$deb" Package)"; \
+    { printf '\nPackage: %s\nStatus: install ok installed\n' "$pkg"; \
+      dpkg-deb -f "$deb" | grep -v '^Package:'; \
+      printf '\n'; } >> /var/lib/dpkg/status; \
+    dpkg-deb --fsys-tarfile "$deb" | tar -tf - \
+      | sed -e 's|^\./|/|' -e 's|^\.$|/.|' -e 's|/$||' -e 's|^$|/.|' \
+      | grep '^/' | sort -u > "/var/lib/dpkg/info/${pkg}.list"; \
+    printf '#!/bin/bash\nexit 0\n' > /opt/apps/com.volcengine.feilian/files/post_uninstall.sh; \
+    chmod 555 /opt/apps/com.volcengine.feilian/files/post_uninstall.sh; \
+    dpkg -L "$pkg" >/dev/null
+
 COPY tinyproxy.conf /etc/tinyproxy/feilian-tinyproxy.conf
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod 755 /usr/local/bin/entrypoint.sh

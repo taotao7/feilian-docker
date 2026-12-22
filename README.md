@@ -23,7 +23,7 @@ flowchart LR
 | **防代理死循环 Kill-Switch** | `microsocks` / `tinyproxy` 以独立用户 `socks`（uid `1001`）运行，`iptables` 链 `FEILIAN_SOCKS_KS` 禁止该用户经 `eth0` 新建连接 | 防止未命中飞连分流规则的流量回流到宿主机代理形成死循环并耗尽本机端口 |
 | **容器独立 DNS** | `docker-compose.yml` 显式配置 `dns: [223.5.5.5, 8.8.8.8]` | 避免容器解析经 Docker 转发命中宿主机 TUN Fake-IP（`198.18.x.x`） |
 | **内置 SSO 浏览器与回调** | 容器内预装 Debian 原生 `chromium`、`xdg-open` 封装与 Chromium 托管策略 | 点击飞书 / IdP 一键登录时正常弹出登录页，并自动触发 `corplink://` 回调完成登录 |
-| **二进制不可变 + 会话持久化** | 仅挂载 `files/data` 卷，启动恢复并每 30 秒同步 `.config.json` 与 `machine-id` | 保留设备 ID 与登录态，同时防止飞连异常自更新清空二进制目录 |
+| **防自删 + 完整会话持久化** | 向 `dpkg` 注册 `com.volcengine.feilian` 并空置 `post_uninstall.sh`；在独立目录持久化 `machine-id`、`device.conf`、`.config.json`、`vpn.conf` 等全部状态并清理残留 `SingletonLock` | 防止 `corplink-service` 误判卸载执行 `rm -rf`；保证 OrbStack 重启或重建容器后登录态不丢 |
 
 ## 打包与部署步骤
 
